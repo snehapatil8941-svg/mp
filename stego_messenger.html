@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Image Steganography Messenger</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #1b2735, #090a0f);
+      color: #f5f5f5;
+    }
+
+    .app {
+      width: 95%;
+      max-width: 1000px;
+      background: rgba(10, 10, 25, 0.9);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7);
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+    }
+
+    .header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .subtitle {
+      font-size: 0.8rem;
+      opacity: 0.7;
+    }
+
+    .pill {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    h2 {
+      font-size: 1rem;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h2 span {
+      font-size: 0.7rem;
+      opacity: 0.7;
+      font-weight: 400;
+    }
+
+    .panel {
+      background: radial-gradient(circle at top left, #272d60 0, #0b0c1a 45%, #050614 100%);
+      border-radius: 16px;
+      padding: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    label {
+      font-size: 0.78rem;
+      opacity: 0.85;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    input[type="file"],
+    input[type="text"],
+    input[type="password"],
+    textarea {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 8px 10px;
+      background: rgba(3, 3, 10, 0.9);
+      color: #f5f5f5;
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+      max-height: 160px;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: rgba(255, 255, 255, 0.4);
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #3a8fff, #9b5cff);
+      color: white;
+      box-shadow: 0 4px 12px rgba(0, 128, 255, 0.4);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: #f5f5f5;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .btn:active {
+      transform: translateY(1px) scale(0.99);
+      box-shadow: none;
+    }
+
+    .hint {
+      font-size: 0.72rem;
+      opacity: 0.7;
+    }
+
+    .status {
+      font-size: 0.8rem;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      min-height: 30px;
+    }
+
+    .status.ok {
+      border-color: rgba(0, 255, 170, 0.5);
+      color: #a6ffcf;
+    }
+
+    .status.err {
+      border-color: rgba(255, 97, 97, 0.65);
+      color: #ffc5c5;
+    }
+
+    canvas {
+      width: 100%;
+      max-height: 250px;
+      border-radius: 12px;
+      border: 1px dashed rgba(255, 255, 255, 0.3);
+      background: rgba(0, 0, 0, 0.6);
+      margin-top: 5px;
+    }
+
+    .chat-bubble {
+      background: rgba(0, 0, 0, 0.4);
+      border-radius: 16px;
+      padding: 10px;
+      margin-top: 5px;
+      font-size: 0.85rem;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+
+    .chat-bubble span {
+      display: block;
+      opacity: 0.7;
+      font-size: 0.75rem;
+      margin-bottom: 4px;
+    }
+
+    @media (max-width: 840px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div>
+        <div class="title">Image Steganography Messenger</div>
+        <div class="subtitle">Hide & read secret messages inside images (with password)</div>
+      </div>
+      <div class="pill">Encode · Decode · Password Protected</div>
+    </div>
+
+    <!-- ENCODE PANEL -->
+    <div class="panel">
+      <h2>Encode <span>Hide a secret message inside an image</span></h2>
+
+      <div>
+        <label>1) Choose cover image (PNG/JPG)</label>
+        <input type="file" id="encodeImageInput" accept="image/*" />
+        <div class="hint">Tip: Use a bigger image to fit longer messages.</div>
+      </div>
+
+      <div>
+        <label>2) Password (needed again to decode)</label>
+        <input type="password" id="encodePassword" placeholder="Enter a strong password" />
+      </div>
+
+      <div>
+        <label>3) Secret message</label>
+        <textarea id="secretMessage" placeholder="Type the message you want to hide..."></textarea>
+      </div>
+
+      <div class="row">
+        <button class="btn btn-primary" id="encodeBtn">Encode & Download Image</button>
+        <span class="hint">The output will be a PNG file. Use that file for decoding.</span>
+      </div>
+
+      <div id="encodeStatus" class="status"></div>
+      <canvas id="encodeCanvas"></canvas>
+    </div>
+
+    <!-- DECODE PANEL -->
+    <div class="panel">
+      <h2>Decode <span>Reveal the hidden message from an image</span></h2>
+
+      <div>
+        <label>1) Choose encoded image (PNG you got after encoding)</label>
+        <input type="file" id="decodeImageInput" accept="image/*" />
+      </div>
+
+      <div>
+        <label>2) Password</label>
+        <input type="password" id="decodePassword" placeholder="Enter the same password used to encode" />
+      </div>
+
+      <div class="row">
+        <button class="btn btn-secondary" id="decodeBtn">Decode Message</button>
+      </div>
+
+      <div id="decodeStatus" class="status"></div>
+      <div class="chat-bubble" id="decodedMessageBox">
+        <span>Decoded message will appear here:</span>
+        <div id="decodedMessageContent">—</div>
+      </div>
+      <canvas id="decodeCanvas"></canvas>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Utility functions for bit/byte handling ----------
+
+    function stringToBytes(str) {
+      const bytes = [];
+      for (let i = 0; i < str.length; i++) {
+        bytes.push(str.charCodeAt(i) & 0xff); // Keep lower 8 bits
+      }
+      return bytes;
+    }
+
+    function bytesToString(bytes) {
+      return String.fromCharCode.apply(null, bytes);
+    }
+
+    function numberTo32Bits(num) {
+      const bits = [];
+      for (let i = 31; i >= 0; i--) {
+        bits.push((num >> i) & 1);
+      }
+      return bits;
+    }
+
+    function bitsToNumber(bits) {
+      let num = 0;
+      for (let i = 0; i < bits.length; i++) {
+        num = (num << 1) | bits[i];
+      }
+      return num;
+    }
+
+    function bytesToBits(bytes) {
+      const bits = [];
+      for (let b of bytes) {
+        for (let i = 7; i >= 0; i--) {
+          bits.push((b >> i) & 1);
+        }
+      }
+      return bits;
+    }
+
+    function bitsToBytes(bits) {
+      const bytes = [];
+      for (let i = 0; i < bits.length; i += 8) {
+        let b = 0;
+        for (let j = 0; j < 8; j++) {
+          b = (b << 1) | bits[i + j];
+        }
+        bytes.push(b);
+      }
+      return bytes;
+    }
+
+    // ---------- Load image into canvas ----------
+
+    function loadImageToCanvas(file, canvas, callback) {
+      if (!file) return;
+      const reader = new FileReader();
+      const img = new Image();
+      reader.onload = function (e) {
+        img.onload = function () {
+          const ctx = canvas.getContext("2d");
+          canvas.width = img.width;
+          canvas.height = img.height;
+          ctx.drawImage(img, 0, 0);
+          if (callback) callback();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ---------- Encoding (hide) ----------
+
+    const encodeImageInput = document.getElementById("encodeImageInput");
+    const encodeCanvas = document.getElementById("encodeCanvas");
+    const encodeBtn = document.getElementById("encodeBtn");
+    const encodeStatus = document.getElementById("encodeStatus");
+    const secretMessageInput = document.getElementById("secretMessage");
+    const encodePasswordInput = document.getElementById("encodePassword");
+
+    let encodeImageLoaded = false;
+
+    encodeImageInput.addEventListener("change", function () {
+      const file = this.files[0];
+      if (!file) return;
+      loadImageToCanvas(file, encodeCanvas, () => {
+        encodeImageLoaded = true;
+        encodeStatus.textContent = "Image loaded. You can encode your message now.";
+        encodeStatus.className = "status ok";
+      });
+    });
+
+    encodeBtn.addEventListener("click", function () {
+      encodeStatus.className = "status";
+
+      if (!encodeImageLoaded) {
+        encodeStatus.textContent = "Please select and load an image first.";
+        encodeStatus.classList.add("err");
+        return;
+      }
+
+      const password = encodePasswordInput.value || "";
+      const message = secretMessageInput.value || "";
+
+      if (!password) {
+        encodeStatus.textContent = "Password is required.";
+        encodeStatus.classList.add("err");
+        return;
+      }
+
+      if (!message) {
+        encodeStatus.textContent = "Secret message is empty.";
+        encodeStatus.classList.add("err");
+        return;
+      }
+
+      const ctx = encodeCanvas.getContext("2d");
+      const imageData = ctx.getImageData(0, 0, encodeCanvas.width, encodeCanvas.height);
+      const data = imageData.data;
+
+      // Combined payload: password + '\0' + message
+      const combined = password + "\0" + message;
+      const payloadBytes = stringToBytes(combined);
+      const payloadLength = payloadBytes.length;
+
+      // Bits to store: 32 bits for length + payload bits
+      const lengthBits = numberTo32Bits(payloadLength);
+      const payloadBits = bytesToBits(payloadBytes);
+      const totalBits = lengthBits.length + payloadBits.length;
+
+      if (totalBits > data.length) {
+        encodeStatus.textContent =
+          "Image is too small to hide this message. Try a larger image or shorter message.";
+        encodeStatus.classList.add("err");
+        return;
+      }
+
+      // Write length bits in first 32 bytes
+      let bitIndex = 0;
+      const allBits = lengthBits.concat(payloadBits);
+
+      for (let i = 0; i < totalBits; i++) {
+        // Clear LSB and set it to current bit
+        data[i] = (data[i] & 0xfe) | allBits[i];
+        bitIndex++;
+      }
+
+      ctx.putImageData(imageData, 0, 0);
+
+      // Download as PNG
+      const stegoURL = encodeCanvas.toDataURL("image/png");
+      const link = document.createElement("a");
+      link.href = stegoURL;
+      link.download = "stego_image.png";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      encodeStatus.textContent = "Message encoded successfully! Stego image downloaded as stego_image.png";
+      encodeStatus.classList.add("ok");
+    });
+
+    // ---------- Decoding (reveal) ----------
+
+    const decodeImageInput = document.getElementById("decodeImageInput");
+    const decodeCanvas = document.getElementById("decodeCanvas");
+    const decodeBtn = document.getElementById("decodeBtn");
+    const decodePasswordInput = document.getElementById("decodePassword");
+    const decodeStatus = document.getElementById("decodeStatus");
+    const decodedMessageContent = document.getElementById("decodedMessageContent");
+
+    let decodeImageLoaded = false;
+
+    decodeImageInput.addEventListener("change", function () {
+      const file = this.files[0];
+      if (!file) return;
+      loadImageToCanvas(file, decodeCanvas, () => {
+        decodeImageLoaded = true;
+        decodeStatus.textContent = "Encoded image loaded. Enter password and click Decode.";
+        decodeStatus.className = "status ok";
+      });
+    });
+
+    decodeBtn.addEventListener("click", function () {
+      decodeStatus.className = "status";
+
+      if (!decodeImageLoaded) {
+        decodeStatus.textContent = "Please select an encoded image first.";
+        decodeStatus.classList.add("err");
+        return;
+      }
+
+      const password = decodePasswordInput.value || "";
+      if (!password) {
+        decodeStatus.textContent = "Password is required to decode.";
+        decodeStatus.classList.add("err");
+        return;
+      }
+
+      const ctx = decodeCanvas.getContext("2d");
+      const imageData = ctx.getImageData(0, 0, decodeCanvas.width, decodeCanvas.height);
+      const data = imageData.data;
+
+      // Read first 32 bits => payload length
+      const lengthBits = [];
+      for (let i = 0; i < 32; i++) {
+        lengthBits.push(data[i] & 1);
+      }
+      const payloadLength = bitsToNumber(lengthBits);
+
+      if (payloadLength <= 0 || (32 + payloadLength * 8) > data.length) {
+        decodeStatus.textContent = "No valid hidden data found in this image.";
+        decodeStatus.classList.add("err");
+        return;
+      }
+
+      // Read payload bits
+      const payloadBits = [];
+      const start = 32;
+      const end = 32 + payloadLength * 8;
+      for (let i = start; i < end; i++) {
+        payloadBits.push(data[i] & 1);
+      }
+
+      const payloadBytes = bitsToBytes(payloadBits);
+      const combined = bytesToString(payloadBytes);
+
+      // Split "password\0message"
+      const sepIndex = combined.indexOf("\0");
+      if (sepIndex === -1) {
+        decodeStatus.textContent = "Corrupted hidden data (no separator found).";
+        decodeStatus.classList.add("err");
+        return;
+      }
+
+      const storedPassword = combined.slice(0, sepIndex);
+      const hiddenMessage = combined.slice(sepIndex + 1);
+
+      if (storedPassword !== password) {
+        decodeStatus.textContent = "Incorrect password. Cannot reveal the message.";
+        decodeStatus.classList.add("err");
+        decodedMessageContent.textContent = "⚠️ Wrong password.";
+        return;
+      }
+
+      decodeStatus.textContent = "Message decoded successfully!";
+      decodeStatus.classList.add("ok");
+      decodedMessageContent.textContent = hiddenMessage || "(Message is empty)";
+    });
+  </script>
+</body>
+</html>
